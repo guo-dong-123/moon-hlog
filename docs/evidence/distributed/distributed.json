@@ -1,0 +1,51 @@
+{
+  "workers": [
+    {
+      "file": "worker-1.hlog",
+      "samples": 264985,
+      "p50": 10943,
+      "p95": 11007,
+      "p99": 16191,
+      "p999": 21391
+    },
+    {
+      "file": "worker-2.hlog",
+      "samples": 243383,
+      "p50": 11303,
+      "p95": 11719,
+      "p99": 17087,
+      "p999": 22399
+    }
+  ],
+  "java_aggregate": {
+    "samples": 508368,
+    "p50": 10959,
+    "p95": 11703,
+    "p99": 16415,
+    "p999": 21999
+  },
+  "merge": {
+    "absolute": {
+      "intervals": 6,
+      "summary": {
+        "samples": 508368,
+        "p50": 10959,
+        "p95": 11703,
+        "p99": 16415,
+        "p999": 21999
+      }
+    },
+    "relative": {
+      "intervals": 6,
+      "summary": {
+        "samples": 508368,
+        "p50": 10959,
+        "p95": 11703,
+        "p99": 16415,
+        "p999": 21999
+      }
+    }
+  },
+  "unit": "ns",
+  "workload": "SHA-256, 16 KiB input, three one-second phases"
+}

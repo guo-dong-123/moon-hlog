@@ -1,0 +1,57 @@
+{
+  "platform": "macOS-26.5.2-x86_64-i386-64bit",
+  "payloads": 12,
+  "tags": 8,
+  "repeats": 3,
+  "results": [
+    {
+      "rows_per_file": 100000,
+      "bytes_per_file": 22888936,
+      "scenario": "narrow-strict",
+      "median_seconds": 3.15,
+      "median_peak_rss_mib": 2.938,
+      "samples_checked": 658
+    },
+    {
+      "rows_per_file": 100000,
+      "bytes_per_file": 22888936,
+      "scenario": "narrow-selected",
+      "median_seconds": 0.57,
+      "median_peak_rss_mib": 2.859,
+      "samples_checked": 658
+    },
+    {
+      "rows_per_file": 100000,
+      "bytes_per_file": 22888936,
+      "scenario": "broad-summary",
+      "median_seconds": 1.82,
+      "median_peak_rss_mib": 2.859,
+      "samples_checked": 66016676
+    },
+    {
+      "rows_per_file": 500000,
+      "bytes_per_file": 114888932,
+      "scenario": "narrow-strict",
+      "median_seconds": 15.12,
+      "median_peak_rss_mib": 2.938,
+      "samples_checked": 658
+    },
+    {
+      "rows_per_file": 500000,
+      "bytes_per_file": 114888932,
+      "scenario": "narrow-selected",
+      "median_seconds": 2.98,
+      "median_peak_rss_mib": 2.875,
+      "samples_checked": 658
+    },
+    {
+      "rows_per_file": 500000,
+      "bytes_per_file": 114888932,
+      "scenario": "broad-summary",
+      "median_seconds": 9.12,
+      "median_peak_rss_mib": 2.859,
+      "samples_checked": 330083339
+    }
+  ],
+  "binary_description": "Mach-O 64-bit executable arm64"
+}

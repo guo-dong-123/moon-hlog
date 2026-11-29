@@ -2,7 +2,7 @@
 
 ## 直接运行
 
-从 [GitHub Release v0.5.0](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.5.0) 下载适合当前系统的命令行压缩包并解压。两个样例随压缩包提供。在解压目录运行：
+从 [GitHub Release v0.5.1](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.5.1) 下载适合当前系统的命令行压缩包并解压。两个样例随压缩包提供。在解压目录运行：
 
 ```sh
 ./hlog summary baseline.hlog --tag read --json
@@ -41,7 +41,7 @@ hlog=_build/native/release/build/cmd/hlog/hlog.exe
 
 ## 源码构建与独立核验
 
-使用 MoonBit `0.10.11+6ff76a5f9`。在仓库根目录运行：
+使用 MoonBit `0.10.14+7d59c7ec9`。在仓库根目录运行：
 
 ```sh
 moon update
@@ -49,9 +49,13 @@ moon test --target all --deny-warn
 moon build --target native --release --deny-warn
 scripts/verify-interop.sh _build/native/release/build/cmd/hlog/hlog.exe
 moon package
-scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.5.0.zip
+scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.5.1.zip
 ```
 
 Java 对照脚本重新生成确定性日志并核对 8 组全局或筛选摘要、3 行窗口报告的双侧统计、两次日志回写的时间戳、标签和逐桶计数，以及 CLI 的退出码 0、1、2。还验证了两种时间基准下同一个 0.300 秒的区间落入同一窗口。脚本首次运行会下载经过 SHA-256 校验的 Java 参考库，也可用 `HDRHISTOGRAM_JAR` 指向本地 JAR。
 
 独立消费者脚本从 `moon package` 产物解压库，在新工作区导入公开 API，验证四个后端，再运行通过 `moon install` 安装的 CLI。
+
+## 验收证据
+
+[九项验收清单](ACCEPTANCE.md) · [双 Runner 实测](evidence/distributed/README.md) · [50 万行性能验证](STREAMING_BENCHMARK.md) · [核心覆盖点](evidence/core-coverage.txt)。

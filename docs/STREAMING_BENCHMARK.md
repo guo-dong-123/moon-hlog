@@ -22,3 +22,20 @@ python3 scripts/benchmark-stream.py /path/to/old-hlog \
 ```
 
 The script compares fields shared by both versions and checks the selected-only validation counters. The query uses no gate policy.
+
+## Extended scale validation (v0.5.1 toolchain)
+
+Measured with MoonBit 0.10.14 on macOS ARM64 using 12 captured jHiccup payloads cycled into eight tags, 100,000 and 500,000 synthetic log rows. Each case was run three times. The narrow query compares two copies of the same log and selects a single window with 658 samples. The broad summary scans and merges the full file.
+
+| Rows/file | Size (MB) | Strict narrow (s / MiB) | Selected narrow (s / MiB) | Broad summary (s / MiB) |
+| ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 22.9 | 3.15 / 2.938 | 0.57 / 2.859 | 1.82 / 2.859 |
+| 500,000 | 114.9 | 15.12 / 2.938 | 2.98 / 2.875 | 9.12 / 2.859 |
+
+The broad query merged 330,083,339 recorded sample counts in the 500,000-row scenario. Strict and selective narrow results agreed exactly. Selected mode validated one compressed payload per input and reported 499,999 skipped. The benchmark measures synthetic repetition of captured payloads rather than new live captures. The executable is ARM64, and the Python runtime reports x86_64 through Rosetta.
+
+```sh
+python3 scripts/benchmark-scale.py _build/native/release/build/cmd/hlog/hlog.exe
+```
+
+[Raw measurements](evidence/scale-benchmark.json).

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-11-29)
+
+- Require and verify MoonBit 0.10.14.
+- Extend core boundary tests to 32 per backend and record native coverage.
+- Record real independent worker workloads in GitHub Actions and verify both time alignments against Java.
+- Document reproducible 500,000-row mixed-payload tests and the acceptance checklist.
+
 ## 0.5.0 (2026-11-29)
 
 - Merge disjoint worker log shards with explicit absolute or relative time alignment.

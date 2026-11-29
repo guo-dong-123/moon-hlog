@@ -1,0 +1,6 @@
+codec.mbt: 101/116
+histogram.mbt: 47/48
+log.mbt: 113/121
+merge.mbt: 20/21
+report.mbt: 64/76
+Total: 364/401

@@ -6,11 +6,11 @@ The sample logs each have 1,100 `read` measurements. P50 stays at 10,007 ns whil
 
 ## Install the CLI
 
-Download the archive for Linux x86-64 or macOS Apple Silicon from [Release v0.5.0](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.5.0). Extract it and run `./hlog --help`. The release includes sample logs and checksums. On a machine with the supported MoonBit toolchain, install the published CLI with `moon install guo-dong-123/moon-hlog/cmd/hlog@0.5.0`, or build it from a checkout with `moon install ./cmd/hlog`.
+Download the archive for Linux x86-64 or macOS Apple Silicon from [Release v0.5.1](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.5.1). Extract it and run `./hlog --help`. The release includes sample logs and checksums. On a machine with the supported MoonBit toolchain, install the published CLI with `moon install guo-dong-123/moon-hlog/cmd/hlog@0.5.1`, or build it from a checkout with `moon install ./cmd/hlog`.
 
 ## Run the example
 
-Use MoonBit `0.10.11+6ff76a5f9`, the version used for verification. Clone this repository and run the following from its root.
+Use MoonBit `0.10.14+7d59c7ec9` pinned in `.moonbit-version`. Run `python3 scripts/check_toolchain.py` to verify the minimum compiler before building. Clone this repository and run the following from its root.
 
 ```sh
 moon update
@@ -94,11 +94,11 @@ The library exposes `LogParser` for incremental input and `WindowAccumulator` fo
 
 ## Use the library
 
-The root package is [`guo-dong-123/moon-hlog`](https://mooncakes.io/docs/guo-dong-123/moon-hlog@0.5.0). In an existing MoonBit module, run `moon add guo-dong-123/moon-hlog@0.5.0` and import it in `moon.pkg` with the alias `@hlog`. The repository includes an independent [consumer module](examples/consumer). Run it against this checkout with a temporary workspace:
+The root package is [`guo-dong-123/moon-hlog`](https://mooncakes.io/docs/guo-dong-123/moon-hlog@0.5.1). In an existing MoonBit module, run `moon add guo-dong-123/moon-hlog@0.5.1` and import it in `moon.pkg` with the alias `@hlog`. The repository includes an independent [consumer module](examples/consumer). Run it against this checkout with a temporary workspace:
 
 ```sh
 moon package
-scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.5.0.zip
+scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.5.1.zip
 ```
 
 The verifier imports the public API from the unpacked archive on all four targets, then installs and runs the native CLI. The library exposes `Log::windows` for one log and `Log::compare_windows` for paired results.
@@ -123,6 +123,8 @@ Percentile arguments are basis points of the sample count, so 9,900 selects P99.
 The format scope is zlib-compressed HdrHistogram V2 integer payloads with unit scale and zero normalization offset, in logs with one time origin. Aggregation requires identical bucket precision and unit magnitude. `rewrite` preserves interval fields, tags and counts, and normalizes the file header. The decoder permits up to 8 MiB of inflated data per frame. The library is tested on Native, JavaScript, Wasm and Wasm GC. The file-based CLI uses Native.
 
 ## Verification
+
+See the [nine-item acceptance checklist](docs/ACCEPTANCE.md), [distributed workload evidence](docs/evidence/distributed/README.md), and [extended streaming benchmark](docs/STREAMING_BENCHMARK.md#extended-scale-validation-v051-toolchain).
 
 ```sh
 moon check --target all --deny-warn

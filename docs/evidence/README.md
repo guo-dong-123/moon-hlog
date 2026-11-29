@@ -19,3 +19,9 @@ scripts/generate-report-evidence.sh _build/native/release/build/cmd/hlog/hlog.ex
 The window reports use 1-second windows, a minimum of 100 samples on each side, a maximum P99 increase of 5%, and nanosecond units. The jHiccup self-comparison verifies the capture-to-report workflow. The stability example uses three independent recordings of platform scheduling latency on the same local host.
 
 ![Regression report preview](report-preview.png)
+
+## Engineering acceptance
+
+- [Two independent runner captures](distributed/README.md)
+- [Scale benchmark JSON](scale-benchmark.json)
+- [Native core coverage](core-coverage.txt)
