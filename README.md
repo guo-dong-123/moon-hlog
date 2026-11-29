@@ -6,7 +6,7 @@ The sample logs each have 1,100 `read` measurements. P50 stays at 10,007 ns whil
 
 ## Install the CLI
 
-Download the archive for Linux x86-64 or macOS Apple Silicon from [Release v0.4.0](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.4.0). Extract it and run `./hlog --help`. The release includes sample logs and checksums. On a machine with the supported MoonBit toolchain, install the published CLI with `moon install guo-dong-123/moon-hlog/cmd/hlog@0.4.0`, or build it from a checkout with `moon install ./cmd/hlog`.
+Download the archive for Linux x86-64 or macOS Apple Silicon from [Release v0.5.0](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.5.0). Extract it and run `./hlog --help`. The release includes sample logs and checksums. On a machine with the supported MoonBit toolchain, install the published CLI with `moon install guo-dong-123/moon-hlog/cmd/hlog@0.5.0`, or build it from a checkout with `moon install ./cmd/hlog`.
 
 ## Run the example
 
@@ -39,10 +39,27 @@ Use `--html PATH` on the existing window report command to export a standalone H
 ```sh
 "$hlog" report tests/fixtures/baseline.hlog tests/fixtures/candidate.hlog \
   --window 1 --min-samples 100 --max-p99-increase-pct 5 \
-  --baseline-unit ns --candidate-unit ns --html /tmp/moonhlog-report.html --json
+  --baseline-unit ns --candidate-unit ns --html /tmp/moonhlog-report.html \
+  --markdown /tmp/moonhlog-report.md --json
 ```
 
-Open the HTML in a browser to inspect baseline and candidate P99 bars, filter by tag and outcome, and review sample counts, validation scope and gate reasons. The example exits 1 and still writes both the HTML and JSON. Choose a new output path to avoid overwriting a prior report. The HTML works offline with no external assets. Download the generated report samples from the release or reproduce them from [the evidence guide](docs/evidence/README.md).
+Open the HTML in a browser to inspect P50, P95, P99 and P99.9 trends by tag, P99 comparison bars, sample counts, validation scope and gate reasons. The example exits 1 and writes HTML, Markdown and JSON. Markdown can be pasted into a pull request or publication report. Choose a new output path to avoid overwriting a prior report. The HTML works offline with no external assets. Download the generated report samples from the release or reproduce them from [the evidence guide](docs/evidence/README.md).
+
+## Merge shards and analyze repeatability
+
+```sh
+"$hlog" merge /tmp/merged.hlog tests/fixtures/baseline.hlog tests/fixtures/candidate.hlog \
+  --align relative --unit ns
+"$hlog" summary /tmp/merged.hlog --tag read --json
+"$hlog" stability tests/fixtures/multirun/run-*.hlog --unit ns \
+  --min-samples 100 --max-p99-spread-pct 20 --json
+```
+
+The merge example treats controlled fixtures as independent worker shards for demonstration. Their `read` count is 2,200. For real shards, use `--align absolute` to retain epoch coordinates or `--align relative` if all captures share a workload timeline. Declare the common producer unit and supply disjoint sample sets. Byte-identical shards are rejected. Intervals are retained individually, then compatible bucket counts are combined by the existing summary/report commands.
+
+Stability assigns equal weight to each independent run. The spread is (maximum P99 − minimum P99) / median P99 × 100. At least three runs and the requested sample minimum are required. Both unstable and insufficient-data outcomes return 1. Zero median with positive maximum has undefined spread and fails an enabled threshold. Use independent measurements with matching workload, environment and units; the spread is descriptive. See [the evidence guide](docs/evidence/README.md) for the recorded three-run example.
+
+The library also exposes `merge_logs` and `p99_spread` for programmatic use.
 
 ## Sample-count gating
 
@@ -59,7 +76,7 @@ The example returns 1. The report row has `outcome: "insufficient_data"`, `reaso
 - `pass` means all configured conditions were met. With no gate configured, a comparable result is `not_evaluated`. A reported P99 threshold breach is `regression`.
 - With `--min-samples` enabled, missing samples and empty selections block the gate with exit 1. Invalid arguments or malformed inputs still return 2. The minimum is a policy setting for sample coverage.
 
-See [external log and GitHub Actions integration](docs/INTEGRATION.md) for a recorded jHiccup log, the real capture command, and a CI example that retains the HTML and JSON reports.
+See [external log and GitHub Actions integration](docs/INTEGRATION.md) for a recorded jHiccup log, the real capture command, and a CI example that retains HTML, Markdown and JSON reports.
 
 ## Unit declarations and streaming reads
 
@@ -77,11 +94,11 @@ The library exposes `LogParser` for incremental input and `WindowAccumulator` fo
 
 ## Use the library
 
-The root package is [`guo-dong-123/moon-hlog`](https://mooncakes.io/docs/guo-dong-123/moon-hlog@0.4.0). In an existing MoonBit module, run `moon add guo-dong-123/moon-hlog@0.4.0` and import it in `moon.pkg` with the alias `@hlog`. The repository includes an independent [consumer module](examples/consumer). Run it against this checkout with a temporary workspace:
+The root package is [`guo-dong-123/moon-hlog`](https://mooncakes.io/docs/guo-dong-123/moon-hlog@0.5.0). In an existing MoonBit module, run `moon add guo-dong-123/moon-hlog@0.5.0` and import it in `moon.pkg` with the alias `@hlog`. The repository includes an independent [consumer module](examples/consumer). Run it against this checkout with a temporary workspace:
 
 ```sh
 moon package
-scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.4.0.zip
+scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.5.0.zip
 ```
 
 The verifier imports the public API from the unpacked archive on all four targets, then installs and runs the native CLI. The library exposes `Log::windows` for one log and `Log::compare_windows` for paired results.

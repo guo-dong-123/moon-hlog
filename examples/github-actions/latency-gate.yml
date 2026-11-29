@@ -48,8 +48,8 @@ jobs:
             ./_build/native/release/build/cmd/hlog/hlog.exe "$RUNNER_TEMP/moonhlog-report.json" \
             "$baseline" "$candidate" --window 1 --tag "$tag" \
             --min-samples 100 --max-p99-increase-pct 5 --baseline-unit ns --candidate-unit ns \
-            --html "$RUNNER_TEMP/moonhlog-report.html"
-      - name: Upload HTML and JSON reports
+            --html "$RUNNER_TEMP/moonhlog-report.html" --markdown "$RUNNER_TEMP/moonhlog-report.md"
+      - name: Upload HTML, Markdown and JSON reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -57,4 +57,5 @@ jobs:
           path: |
             ${{ runner.temp }}/moonhlog-report.json
             ${{ runner.temp }}/moonhlog-report.html
+            ${{ runner.temp }}/moonhlog-report.md
           if-no-files-found: ignore

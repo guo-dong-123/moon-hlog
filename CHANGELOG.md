@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 (2026-11-29)
+
+- Merge disjoint worker log shards with explicit absolute or relative time alignment.
+- Analyze P99 spread across independent runs with per-run sample checks and an optional spread gate.
+- Explore P50, P95, P99 and P99.9 in the offline HTML trend chart and export the gate to Markdown.
+- Add three independently recorded jHiccup runs and reproducible evidence.
+
 ## 0.4.0 (2026-11-29)
 
 - Export offline interactive HTML window reports with paired P99 bars, sample counts, gate decisions, and filters.

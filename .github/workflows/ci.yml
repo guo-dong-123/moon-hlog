@@ -34,6 +34,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/moonhlog-evidence"
           scripts/generate-report-evidence.sh _build/native/release/build/cmd/hlog/hlog.exe "$RUNNER_TEMP/moonhlog-evidence"
+          for report in "$RUNNER_TEMP"/moonhlog-evidence/*; do cmp "$report" "docs/evidence/${report##*/}"; done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: moonhlog-report-evidence
@@ -46,7 +47,7 @@ jobs:
       - name: Bundle the verified Linux executable
         run: |
           install -m 755 _build/native/release/build/cmd/hlog/hlog.exe "$RUNNER_TEMP/hlog"
-          tar -czf "$RUNNER_TEMP/moonhlog-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" hlog -C "$GITHUB_WORKSPACE" LICENSE -C "$GITHUB_WORKSPACE/tests/fixtures" baseline.hlog candidate.hlog jhiccup-2.0.10.hlog
+          tar -czf "$RUNNER_TEMP/moonhlog-linux-x86_64.tar.gz" -C "$RUNNER_TEMP" hlog -C "$GITHUB_WORKSPACE" LICENSE -C "$GITHUB_WORKSPACE/tests/fixtures" baseline.hlog candidate.hlog jhiccup-2.0.10.hlog multirun
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: moonhlog-linux-x86_64

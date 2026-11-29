@@ -19,9 +19,17 @@ h1{font-size:34px;line-height:1.1;letter-spacing:-.035em;margin:10px 0 18px} h2{
 .scope{display:flex;flex-wrap:wrap;gap:8px 20px;padding:12px 4px 0;color:#3d596d;font-size:12px}.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}select,input{font:inherit;padding:8px 12px;border:1px solid #b9c7d1;border-radius:5px;background:white;color:inherit}input{max-width:130px} #filter-count{color:#63788a;font-size:12px;padding:0 22px 13px}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}th{font-size:12px;color:#536c7e;text-align:left;font-weight:700;background:#eff3f6;white-space:nowrap}th,td{padding:13px 12px;border-top:1px solid #e1e8ec;vertical-align:middle}td:first-child,th:first-child{padding-left:22px}td:last-child,th:last-child{padding-right:22px}td.tag{font-weight:700;max-width:200px;overflow-wrap:anywhere} tr[hidden]{display:none}.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;overflow-wrap:anywhere}.value{font-weight:600;margin-bottom:7px}
 .bar-track{height:6px;background:#edf1f4;border-radius:4px;min-width:70px}.bar{height:6px;border-radius:4px}.bar.baseline{background:#4679a5}.bar.candidate{background:#d76f42}.pill{font-size:11px;font-weight:650;display:inline-block;padding:5px 8px;border-radius:4px;background:#e9eef3;white-space:nowrap}.pill.regression{background:#fce7e6;color:#ad3833}.pill.insufficient_data{background:#fff0d5;color:#925a0f}.pill.pass{background:#ddf1e9;color:#21664e}.reason{color:#697f8d;margin-top:6px}.missing{color:#7d8e98;font-size:11px}.empty{padding:18px 22px;color:#6d8494}footer{font-size:12px;color:#698292;margin-top:22px}
+.trend{margin-bottom:18px}.trend-chart[hidden]{display:none}.trend-chart{display:block;width:100%;height:auto;min-height:160px}.trend-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.trend-legend{display:flex;gap:18px;margin:4px 22px 8px;color:#536c7e;font-size:12px}.trend-legend span:before{content:"";display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;background:#4679a5}.trend-legend span+span:before{background:#d76f42}.trend-details{margin:8px 22px 18px;color:#3d596d}.trend-details table{min-width:360px}.trend-details summary{cursor:pointer}.trend-status{padding:0 22px;color:#607181}
 @media(max-width:720px){main{padding:22px 14px}.verdict{grid-template-columns:1fr}.files{grid-template-columns:1fr;gap:12px}.cards{grid-template-columns:repeat(2,1fr)}.section-head{align-items:flex-start;flex-direction:column}h1{font-size:28px}}
 @media print{body,main{background:white}.filters{display:none}main{padding:0}.table-wrap{overflow:visible}table{min-width:0}th,td{padding:7px 4px}.cards,.verdict{break-inside:avoid}}
-</style></head><body><main><header><div class="eyebrow">MOONHLOG / LATENCY REPORT</div><h1>Performance regression report</h1><div class="files"><div><span>Baseline</span><strong>tests/fixtures/jhiccup-2.0.10.hlog</strong></div><div><span>Candidate</span><strong>tests/fixtures/jhiccup-2.0.10.hlog</strong></div></div></header><section class="verdict pass"><div><span class="eyebrow">Gate result · Passed</span><h2>Passed</h2><div class="mono reason">thresholds_met</div></div><div class="policy"><div><span>Window</span><strong>1 s</strong></div><div><span>Minimum samples</span><strong>100</strong></div><div><span>P99 threshold</span><strong>5%</strong></div><div><span>Latency unit</span><strong>ns</strong></div></div></section><div class="scope"><strong>Selection</strong><span>Tag: All tags</span><span>Relative time: Unbounded to Unbounded s</span></div><section class="cards"><div><span>Windows</span><strong>4</strong></div><div><span>Passed</span><strong>4</strong></div><div><span>Regressions</span><strong class="red">0</strong></div><div><span>Insufficient data</span><strong class="amber">0</strong></div></section><div class="validation"><strong>Strict validation</strong> <span>Baseline: 4 checked · 0 skipped</span><span>Candidate: 4 checked · 0 skipped</span></div><section class="analysis"><div class="section-head"><div><h2>Window comparison</h2><p>Relative start time in seconds. Bars compare P99 within each row.</p></div><div class="filters"><label for="tag-filter">Tag</label><input id="tag-filter" type="search" placeholder="Find tag"><label for="outcome-filter">Outcome</label><select id="outcome-filter"><option value="all">All windows</option><option value="regression">Regressions</option><option value="insufficient_data">Insufficient data</option><option value="pass">Passed</option><option value="not_evaluated">Not evaluated</option></select></div></div><div id="filter-count" aria-live="polite">4 windows</div><div class="table-wrap"><table><thead><tr><th>Tag</th><th>Window (s)</th><th>Baseline P99</th><th>Candidate P99</th><th>P99 change</th><th>Samples (B / C)</th><th>Outcome</th></tr></thead><tbody id="window-rows"><tr data-outcome="pass"><td class="tag">(untagged)</td><td class="mono">[0, 1)</td><td><div class="value mono">3227647</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">3227647</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">792 / 792</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr><tr data-outcome="pass"><td class="tag">(untagged)</td><td class="mono">[1, 2)</td><td><div class="value mono">3440639</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">3440639</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">784 / 784</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr><tr data-outcome="pass"><td class="tag">(untagged)</td><td class="mono">[2, 3)</td><td><div class="value mono">3063807</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">3063807</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">770 / 770</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr><tr data-outcome="pass"><td class="tag">(untagged)</td><td class="mono">[3, 4)</td><td><div class="value mono">1802239</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">1802239</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">763 / 763</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr></tbody></table></div></section><footer>Generated locally by MoonHlog · Histogram bucket counts are merged before percentile calculation.</footer></main><script>
+</style></head><body><main><header><div class="eyebrow">MOONHLOG / LATENCY REPORT</div><h1>Performance regression report</h1><div class="files"><div><span>Baseline</span><strong>tests/fixtures/jhiccup-2.0.10.hlog</strong></div><div><span>Candidate</span><strong>tests/fixtures/jhiccup-2.0.10.hlog</strong></div></div></header><section class="verdict pass"><div><span class="eyebrow">Gate result · Passed</span><h2>Passed</h2><div class="mono reason">thresholds_met</div></div><div class="policy"><div><span>Window</span><strong>1 s</strong></div><div><span>Minimum samples</span><strong>100</strong></div><div><span>P99 threshold</span><strong>5%</strong></div><div><span>Latency unit</span><strong>ns</strong></div></div></section><div class="scope"><strong>Selection</strong><span>Tag: All tags</span><span>Relative time: Unbounded to Unbounded s</span></div><section class="cards"><div><span>Windows</span><strong>4</strong></div><div><span>Passed</span><strong>4</strong></div><div><span>Regressions</span><strong class="red">0</strong></div><div><span>Insufficient data</span><strong class="amber">0</strong></div></section><div class="validation"><strong>Strict validation</strong> <span>Baseline: 4 checked · 0 skipped</span><span>Candidate: 4 checked · 0 skipped</span></div><section class="analysis trend">
+<div class="section-head"><div><h2>Latency trends</h2><p>Compare individual percentiles over the selected tag's relative-time windows.</p></div>
+<div class="trend-controls"><label for="trend-tag">Tag</label><select id="trend-tag"></select><label for="trend-metric">Percentile</label><select id="trend-metric"><option value="0">P50</option><option value="1">P95</option><option value="2" selected>P99</option><option value="3">P99.9</option></select></div></div>
+<div class="trend-legend"><span>Baseline</span><span>Candidate</span></div>
+<canvas class="trend-chart" id="trend-chart" width="1120" height="270" aria-label="Latency trends over time"></canvas>
+<p class="trend-status" id="trend-status" aria-live="polite"></p>
+<details class="trend-details"><summary>Exact trend values</summary><div class="table-wrap"><table><thead><tr><th>Window (s)</th><th>Baseline</th><th>Candidate</th></tr></thead><tbody id="trend-values"></tbody></table></div></details>
+</section><section class="analysis"><div class="section-head"><div><h2>Window comparison</h2><p>Relative start time in seconds. Bars compare P99 within each row.</p></div><div class="filters"><label for="tag-filter">Tag</label><input id="tag-filter" type="search" placeholder="Find tag"><label for="outcome-filter">Outcome</label><select id="outcome-filter"><option value="all">All windows</option><option value="regression">Regressions</option><option value="insufficient_data">Insufficient data</option><option value="pass">Passed</option><option value="not_evaluated">Not evaluated</option></select></div></div><div id="filter-count" aria-live="polite">4 windows</div><div class="table-wrap"><table><thead><tr><th>Tag</th><th>Window (s)</th><th>Baseline P99</th><th>Candidate P99</th><th>P99 change</th><th>Samples (B / C)</th><th>Outcome</th></tr></thead><tbody id="window-rows"><tr data-outcome="pass" data-tag="null" data-start="0" data-end="1" data-baseline="[&quot;245759&quot;,&quot;294911&quot;,&quot;3227647&quot;,&quot;9240575&quot;]" data-candidate="[&quot;245759&quot;,&quot;294911&quot;,&quot;3227647&quot;,&quot;9240575&quot;]"><td class="tag">(untagged)</td><td class="mono">[0, 1)</td><td><div class="value mono">3227647</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">3227647</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">792 / 792</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr><tr data-outcome="pass" data-tag="null" data-start="1" data-end="2" data-baseline="[&quot;262143&quot;,&quot;311295&quot;,&quot;3440639&quot;,&quot;6029311&quot;]" data-candidate="[&quot;262143&quot;,&quot;311295&quot;,&quot;3440639&quot;,&quot;6029311&quot;]"><td class="tag">(untagged)</td><td class="mono">[1, 2)</td><td><div class="value mono">3440639</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">3440639</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">784 / 784</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr><tr data-outcome="pass" data-tag="null" data-start="2" data-end="3" data-baseline="[&quot;278527&quot;,&quot;1114111&quot;,&quot;3063807&quot;,&quot;5177343&quot;]" data-candidate="[&quot;278527&quot;,&quot;1114111&quot;,&quot;3063807&quot;,&quot;5177343&quot;]"><td class="tag">(untagged)</td><td class="mono">[2, 3)</td><td><div class="value mono">3063807</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">3063807</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">770 / 770</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr><tr data-outcome="pass" data-tag="null" data-start="3" data-end="4" data-baseline="[&quot;278527&quot;,&quot;589823&quot;,&quot;1802239&quot;,&quot;2981887&quot;]" data-candidate="[&quot;278527&quot;,&quot;589823&quot;,&quot;1802239&quot;,&quot;2981887&quot;]"><td class="tag">(untagged)</td><td class="mono">[3, 4)</td><td><div class="value mono">1802239</div><div class="bar-track"><div class="bar baseline" style="width:100%"></div></div></td><td><div class="value mono">1802239</div><div class="bar-track"><div class="bar candidate" style="width:100%"></div></div></td><td class="mono">0%</td><td class="mono">763 / 763</td><td><span class="pill pass">Passed</span><div class="reason mono">thresholds_met</div></td></tr></tbody></table></div></section><footer>Generated locally by MoonHlog · Histogram bucket counts are merged before percentile calculation.</footer></main><script>
 const filter = document.getElementById("outcome-filter");
 const rows = Array.from(document.querySelectorAll("#window-rows tr"));
 const tagFilter = document.getElementById("tag-filter");
@@ -37,4 +45,93 @@ function applyFilters() {
 }
 filter.addEventListener("change", applyFilters);
 tagFilter.addEventListener("input", applyFilters);
+</script>
+<script>
+const trendTag = document.getElementById("trend-tag");
+const metric = document.getElementById("trend-metric");
+const chart = document.getElementById("trend-chart");
+const context = chart.getContext("2d");
+const trendRows = Array.from(document.querySelectorAll("#window-rows tr"), row => ({
+  tag: row.dataset.tag, start: Number(row.dataset.start), end: Number(row.dataset.end),
+  startText: row.dataset.start, endText: row.dataset.end,
+  baseline: JSON.parse(row.dataset.baseline), candidate: JSON.parse(row.dataset.candidate)
+}));
+for (const key of new Set(trendRows.map(row => row.tag))) {
+  const option = document.createElement("option");
+  option.value = key;
+  option.textContent = JSON.parse(key) === null ? "(untagged)" : JSON.parse(key);
+  trendTag.append(option);
+}
+const valuesBody = document.getElementById("trend-values");
+const trendStatus = document.getElementById("trend-status");
+function drawTrend() {
+  const rows = trendRows.filter(row => row.tag === trendTag.value).sort((a, b) => a.start - b.start);
+  const index = Number(metric.value);
+  const points = rows.map(row => ({...row, before: row.baseline[index], after: row.candidate[index]}));
+  valuesBody.replaceChildren();
+  // Exact values stay visible even when the chart rounds coordinates.
+  const fragment = document.createDocumentFragment();
+  for (const row of points) {
+    const tr = document.createElement("tr");
+    for (const value of ["[" + row.startText + ", " + row.endText + ")", row.before ?? "—", row.after ?? "—"]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      tr.append(cell);
+    }
+    fragment.append(tr);
+  }
+  valuesBody.append(fragment);
+  context.clearRect(0, 0, chart.width, chart.height);
+  if (!points.length) {
+    trendStatus.textContent = "No comparable windows.";
+    chart.hidden = true;
+    return;
+  }
+  chart.hidden = false;
+  const left = 124, right = 1090, top = 16, bottom = 222;
+  const first = points[0].start, last = points[points.length - 1].start;
+  let maximum = 0;
+  for (const row of points) {
+    maximum = Math.max(maximum, Number(row.before ?? 0), Number(row.after ?? 0));
+  }
+  const domain = maximum || 1;
+  const span = last - first;
+  const x = timestamp => first === last ? (left + right) / 2 :
+    left + (Number.isFinite(span) ? (timestamp - first) / span :
+      (timestamp / 2 - first / 2) / (last / 2 - first / 2)) * (right - left);
+  const y = value => bottom - Number(value) / domain * (bottom - top);
+  const format = value => Number(value.toPrecision(4)).toLocaleString("en-US", {maximumFractionDigits: 6});
+  context.font = "12px system-ui";
+  context.textAlign = "right";
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = domain * tick / 4, position = y(value);
+    context.strokeStyle = "#dce3e8";
+    context.lineWidth = 1;
+    context.beginPath(); context.moveTo(left, position); context.lineTo(right, position); context.stroke();
+    context.fillStyle = "#536c7e"; context.fillText(format(value), left - 10, position + 4);
+  }
+  for (const [field, color] of [["before", "#4679a5"], ["after", "#d76f42"]]) {
+    context.strokeStyle = color; context.fillStyle = color; context.lineWidth = 2.5;
+    context.setLineDash(field === "before" ? [5, 3] : []);
+    let previous = null;
+    for (const row of points) {
+      if (row[field] === null) { previous = null; continue; }
+      const px = x(row.start), py = y(row[field]);
+      if (previous && previous.end === row.start) {
+        context.beginPath(); context.moveTo(x(previous.start), y(previous[field])); context.lineTo(px, py); context.stroke();
+      }
+      context.beginPath(); context.arc(px, py, 3.5, 0, Math.PI * 2); context.fill();
+      previous = row;
+    }
+  }
+  context.setLineDash([]);
+  context.fillStyle = "#536c7e"; context.textAlign = "center";
+  const ticks = first === last ? [first] : [first, first / 2 + last / 2, last];
+  for (const timestamp of ticks) context.fillText(format(timestamp) + " s", x(timestamp), 245);
+  trendStatus.textContent = points.length + " windows · " + metric.selectedOptions[0].textContent +
+    " · Missing and nonadjacent windows break lines. Exact values are available below.";
+}
+trendTag.addEventListener("change", drawTrend);
+metric.addEventListener("change", drawTrend);
+drawTrend();
 </script></body></html>

@@ -18,8 +18,8 @@
 - v0.3.0 增加最低样本数门禁、计量单位声明、流式解析与选择性解码。JSON 保留判定原因和负载验证计数。
 - 实际采集 jHiccup 2.0.10 日志，与 Java HdrHistogram 2.2.2 核对摘要、区间和逐桶回写结果。CI 示例区分通过、退化和证据不足。
 - 本机 10 万行合成日志窄窗口查询，三次测量的峰值 RSS 中位数由 v0.2.0 的 182.33 MiB 降为严格流式模式的 2.89 MiB，共享统计字段一致。选择性模式用时 0.28 秒，原版为 0.68 秒。
-- v0.4.0 支持离线 HTML 回归报告，展示 P99 对照、样本数与判定原因，支持按标签和结果筛选；CI 保存 HTML 与 JSON。
-- 四个后端各通过 15 项库测试和 2 项独立接入测试。详见 [评委演示](https://github.com/guo-dong-123/moon-hlog/blob/main/docs/REVIEWER_DEMO.md)。
+- v0.5.0 新增多分片日志合并、多轮 P99 稳定性分析、P50/P95/P99/P99.9 趋势图及 Markdown 导出。三轮真实 jHiccup 采集的 P99 波动为 6.04%，CI 保存复现报告。
+- 四个后端各通过 18 项库测试和 3 项独立接入测试。详见 [评委演示](https://github.com/guo-dong-123/moon-hlog/blob/main/docs/REVIEWER_DEMO.md)。
 
 ## 移植或参考说明
 
