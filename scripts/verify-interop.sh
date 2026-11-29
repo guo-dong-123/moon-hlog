@@ -338,4 +338,116 @@ assert fast == expected
 assert isinstance(invoke(2, "summary", bad, "--tag", "write", "--selected-only"), str)
 STREAM_PY
 
+python3 - "$hlog" "$baseline" "$candidate" "$test_dir" <<'HTML_PY'
+from html.parser import HTMLParser
+from pathlib import Path
+import json
+import subprocess
+import sys
+
+hlog, baseline, candidate, directory = sys.argv[1:]
+directory = Path(directory)
+
+class ReportRows(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows = []
+        self.row = None
+        self.cell = None
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "tr" and "data-outcome" in attributes:
+            self.row = [attributes["data-outcome"], []]
+        elif tag == "td" and self.row is not None:
+            self.cell = []
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "td" and self.cell is not None:
+            self.row[1].append("".join(self.cell))
+            self.cell = None
+        elif tag == "tr" and self.row is not None:
+            self.rows.append(self.row)
+            self.row = None
+
+
+def export(name, expected_code, before, after, *options):
+    path = directory / (name + ".html")
+    args = [hlog, "report", str(before), str(after), "--window", "1",
+            *options, "--html", str(path), "--json"]
+    run = subprocess.run(args, capture_output=True, text=True)
+    assert run.returncode == expected_code, (args, run.returncode, run.stdout, run.stderr)
+    report = json.loads(run.stdout)
+    document = path.read_text(encoding="utf-8")
+    assert '<meta http-equiv="Content-Security-Policy"' in document
+    parsed = ReportRows()
+    parsed.feed(document)
+    expected = report.get("rows", [])
+    assert len(parsed.rows) == len(expected)
+    for (actual_outcome, cells), row in zip(parsed.rows, expected):
+        assert actual_outcome == row["outcome"]
+        assert cells[0] == ("(untagged)" if row["tag"] is None else row["tag"])
+        a, b = row["baseline"], row["candidate"]
+        for index, histogram in ((2, a), (3, b)):
+            if histogram is not None and histogram["p99"] is not None:
+                assert cells[index] == str(histogram["p99"]), (cells, row)
+        sample_counts = " / ".join("—" if h is None else str(h["samples"]) for h in (a, b))
+        assert cells[5] == sample_counts
+        assert row["reason"] in cells[6]
+    assert report["reason"] in document
+    return path, report, document
+
+
+common = ["--min-samples", "100", "--max-p99-increase-pct", "5",
+          "--baseline-unit", "ns", "--candidate-unit", "ns"]
+path, regression, document = export("html-regression", 1, baseline, candidate, *common)
+assert regression["outcome"] == "regression"
+assert "Insufficient data" in document and "180095" in document
+threshold_path, near_threshold, _ = export(
+    "html-near-threshold", 0, baseline, candidate,
+    "--from", "0", "--until", "1", "--max-p99-increase-pct", "19.987"
+)
+assert near_threshold["outcome"] == "pass"
+parsed = ReportRows()
+parsed.feed(threshold_path.read_text())
+displayed_change = float(parsed.rows[0][1][4][:-1])
+assert displayed_change == near_threshold["rows"][0]["p99_increase_pct"]
+assert displayed_change < 19.987
+
+export("html-pass", 0, baseline, baseline, *common, "--tag", "read")
+export("html-insufficient", 1, baseline, candidate, *common, "--tag", "write")
+export("html-empty", 1, baseline, candidate, *common, "--tag", "absent")
+export("html-incomparable", 2, baseline, candidate, "--baseline-unit", "ns",
+       "--candidate-unit", "ms")
+_, selected, selected_document = export(
+    "html-selective", 1, baseline, candidate, *common, "--tag", "write", "--selected-only"
+)
+assert selected["validation"]["baseline"]["skipped_payloads"] == 2
+assert "Baseline: 1 checked · 2 skipped" in selected_document
+
+# A tag and input filename with XML metacharacters must render as literal text.
+escaped_log = directory / "sample-&-name.hlog"
+escaped_log.write_text(Path(baseline).read_text().replace("Tag=read,", "Tag=read<&>,"))
+_, _, escaped = export("html-escaped", 0, escaped_log, escaped_log,
+                       *common, "--tag", "read<&>")
+assert "read&lt;&amp;&gt;" in escaped
+assert "sample-&amp;-name.hlog" in escaped
+
+# An existing report is never replaced, nor does malformed data create a report.
+original = path.read_bytes()
+rerun = subprocess.run([hlog, "report", baseline, candidate, "--window", "1",
+                        "--html", str(path)], capture_output=True, text=True)
+assert rerun.returncode == 2 and path.read_bytes() == original
+invalid_output = directory / "html-invalid.html"
+invalid = subprocess.run([hlog, "report", baseline, str(directory / "invalid.hlog"),
+                          "--window", "1", "--html", str(invalid_output)],
+                         capture_output=True, text=True)
+assert invalid.returncode == 2 and not invalid_output.exists()
+print("HTML export matches JSON outcomes, P99, samples and escaping.")
+HTML_PY
+
 echo "HdrHistogram Java interoperability and CLI gate contract passed."

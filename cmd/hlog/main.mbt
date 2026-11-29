@@ -6,6 +6,7 @@ let usage : String =
   #|               [--max-p99-increase-pct PCT] [--min-samples COUNT] [--json]
   #|  hlog report BASELINE CANDIDATE --window SECONDS [--tag TAG] [--from SECONDS]
   #|               [--until SECONDS] [--max-p99-increase-pct PCT] [--min-samples COUNT] [--json]
+  #|               [--html NEW_REPORT.html]
   #|  hlog rewrite INPUT OUTPUT
   #|
   #|Window bounds use interval start time relative to each log's StartTime.
@@ -25,6 +26,7 @@ struct Options {
   mut selected_only : Bool
   mut baseline_unit : String?
   mut candidate_unit : String?
+  mut html_path : String?
 }
 
 ///|
@@ -57,6 +59,7 @@ fn read_options(
     selected_only: false,
     baseline_unit: None,
     candidate_unit: None,
+    html_path: None,
   }
   for i = 0; i < args.length(); {
     let flag = args[i]
@@ -97,6 +100,7 @@ fn read_options(
         options.baseline_unit = Some(read_unit(value))
       "--candidate-unit" if command != "summary" =>
         options.candidate_unit = Some(read_unit(value))
+      "--html" if command == "report" => options.html_path = Some(value)
       "--window" if command == "report" => {
         let seconds = read_number(flag, value)
         if seconds <= 0.0 {

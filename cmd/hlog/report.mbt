@@ -18,7 +18,18 @@ async fn report(
   guard options.window is Some(seconds) else {
     raise @hloglib.Invalid("report requires --window SECONDS")
   }
+  check_html_path(options)
   if units_mismatch(options) {
+    write_html_report(
+      options,
+      baseline,
+      candidate,
+      "incomparable",
+      "unit_mismatch",
+      true,
+      [],
+      None,
+    )
     report_units_mismatch(options)
     return 2
   }
@@ -33,6 +44,7 @@ async fn report(
     raise @hloglib.Invalid("no intervals match the selection")
   }
   let json_rows : Array[String] = []
+  let html_rows : Array[ReportHtmlRow] = []
   let mut outcome : GateOutcome = if rows.is_empty() {
     InsufficientData
   } else {
@@ -50,6 +62,16 @@ async fn report(
     }
     let start = boundary(row.index, seconds)
     let end = boundary(row.index + 1L, seconds)
+    if options.html_path is Some(_) {
+      html_rows.push({
+        tag: row.tag,
+        start,
+        end,
+        baseline: row.baseline,
+        candidate: row.candidate,
+        decision,
+      })
+    }
     let tag_json = match row.tag {
       Some(tag) => Json::string(tag).stringify()
       None => "null"
@@ -84,6 +106,16 @@ async fn report(
     InsufficientData if rows.is_empty() => "no_matching_intervals"
     InsufficientData => "window_insufficient_data"
   }
+  write_html_report(
+    options,
+    baseline,
+    candidate,
+    outcome.label(),
+    reason,
+    failed,
+    html_rows,
+    Some((baseline_stats, candidate_stats)),
+  )
   if options.json {
     let report_outcome = outcome.label()
     let minimum = minimum_json(options)
