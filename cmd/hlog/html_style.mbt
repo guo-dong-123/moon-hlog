@@ -21,6 +21,7 @@ let html_header : String =
   #|.scope{display:flex;flex-wrap:wrap;gap:8px 20px;padding:12px 4px 0;color:#3d596d;font-size:12px}.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center}select,input{font:inherit;padding:8px 12px;border:1px solid #b9c7d1;border-radius:5px;background:white;color:inherit}input{max-width:130px} #filter-count{color:#63788a;font-size:12px;padding:0 22px 13px}
   #|.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:900px}th{font-size:12px;color:#536c7e;text-align:left;font-weight:700;background:#eff3f6;white-space:nowrap}th,td{padding:13px 12px;border-top:1px solid #e1e8ec;vertical-align:middle}td:first-child,th:first-child{padding-left:22px}td:last-child,th:last-child{padding-right:22px}td.tag{font-weight:700;max-width:200px;overflow-wrap:anywhere} tr[hidden]{display:none}.mono{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;overflow-wrap:anywhere}.value{font-weight:600;margin-bottom:7px}
   #|.bar-track{height:6px;background:#edf1f4;border-radius:4px;min-width:70px}.bar{height:6px;border-radius:4px}.bar.baseline{background:#4679a5}.bar.candidate{background:#d76f42}.pill{font-size:11px;font-weight:650;display:inline-block;padding:5px 8px;border-radius:4px;background:#e9eef3;white-space:nowrap}.pill.regression{background:#fce7e6;color:#ad3833}.pill.insufficient_data{background:#fff0d5;color:#925a0f}.pill.pass{background:#ddf1e9;color:#21664e}.reason{color:#697f8d;margin-top:6px}.missing{color:#7d8e98;font-size:11px}.empty{padding:18px 22px;color:#6d8494}footer{font-size:12px;color:#698292;margin-top:22px}
+  #|.trend{margin-bottom:18px}.trend-chart[hidden]{display:none}.trend-chart{display:block;width:100%;height:auto;min-height:160px}.trend-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.trend-legend{display:flex;gap:18px;margin:4px 22px 8px;color:#536c7e;font-size:12px}.trend-legend span:before{content:"";display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;background:#4679a5}.trend-legend span+span:before{background:#d76f42}.trend-details{margin:8px 22px 18px;color:#3d596d}.trend-details table{min-width:360px}.trend-details summary{cursor:pointer}.trend-status{padding:0 22px;color:#607181}
   #|@media(max-width:720px){main{padding:22px 14px}.verdict{grid-template-columns:1fr}.files{grid-template-columns:1fr;gap:12px}.cards{grid-template-columns:repeat(2,1fr)}.section-head{align-items:flex-start;flex-direction:column}h1{font-size:28px}}
   #|@media print{body,main{background:white}.filters{display:none}main{padding:0}.table-wrap{overflow:visible}table{min-width:0}th,td{padding:7px 4px}.cards,.verdict{break-inside:avoid}}
   #|</style></head><body>
@@ -43,4 +44,5 @@ let html_footer : String =
   #|}
   #|filter.addEventListener("change", applyFilters);
   #|tagFilter.addEventListener("input", applyFilters);
-  #|</script></body></html>
+  #|</script>
+  #|

@@ -94,6 +94,9 @@ oracle intervals "$external_log" > "$test_dir/external-intervals"
 oracle intervals "$test_dir/rewritten-external.hlog" > "$test_dir/rewritten-external-intervals"
 diff -u "$test_dir/external-intervals" "$test_dir/rewritten-external-intervals"
 echo "External log matched Java for the summary and every rewritten interval."
+for capture in "$project_root"/tests/fixtures/multirun/run-*.hlog; do
+    assert_summary "$(oracle summary "$capture")" "$capture"
+done
 
 expect_exit 0 "$hlog" compare "$baseline" "$baseline" --tag read --max-p99-increase-pct 0
 expect_exit 1 "$hlog" compare "$baseline" "$candidate" --tag read --max-p99-increase-pct 5
@@ -449,5 +452,116 @@ invalid = subprocess.run([hlog, "report", baseline, str(directory / "invalid.hlo
 assert invalid.returncode == 2 and not invalid_output.exists()
 print("HTML export matches JSON outcomes, P99, samples and escaping.")
 HTML_PY
+
+# Two shards with distinct base-time conventions and overlapping coordinates.
+"$hlog" merge "$test_dir/merged.hlog" "$baseline" "$candidate" --unit ns --align absolute
+assert_summary "$(oracle summary "$test_dir/merged.hlog")" "$test_dir/merged.hlog"
+{
+    oracle intervals "$baseline"
+    oracle intervals "$candidate"
+} | sort > "$test_dir/expected-shards"
+oracle intervals "$test_dir/merged.hlog" | sort > "$test_dir/actual-shards"
+diff -u "$test_dir/expected-shards" "$test_dir/actual-shards"
+
+python3 - "$hlog" "$baseline" "$candidate" "$test_dir" <<'MULTI_PY'
+from html.parser import HTMLParser
+from pathlib import Path
+import json
+import subprocess
+import sys
+
+hlog, baseline, candidate, directory = sys.argv[1:]
+directory = Path(directory)
+
+def run(code, *args):
+    cmd = [hlog, *map(str,args)]
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    assert result.returncode == code, (cmd,result.returncode,result.stdout,result.stderr)
+    return result.stdout
+
+merged = directory / "merged.hlog"
+aggregate = json.loads(run(0, "summary", merged, "--tag", "read", "--json"))
+assert aggregate["samples"] == 2200
+shifted = directory / "shifted.hlog"
+shifted.write_text(Path(candidate).read_text().replace("1700000000.000", "1700000004.000"))
+absolute = directory / "multi-absolute.hlog"
+relative = directory / "multi-relative.hlog"
+run(0, "merge", absolute, baseline, shifted, "--align", "absolute", "--unit", "ns")
+run(0, "merge", relative, baseline, shifted, "--align", "relative", "--unit", "ns")
+assert json.loads(run(0, "summary", absolute, "--tag", "read", "--from", "4", "--json"))["samples"] == 1100
+assert json.loads(run(0, "summary", relative, "--tag", "read", "--until", "2", "--json"))["samples"] == 2200
+alias = directory / "copied.hlog"
+alias.write_bytes(Path(baseline).read_bytes())
+duplicate_output = directory / "duplicate.hlog"
+run(2, "merge", duplicate_output, baseline, alias, "--align", "relative", "--unit", "ns")
+assert not duplicate_output.exists()
+saved = merged.read_bytes()
+run(2, "merge", merged, baseline, candidate, "--align", "absolute", "--unit", "ns")
+assert merged.read_bytes() == saved
+run(2, "merge", duplicate_output, baseline, directory / "invalid.hlog", "--align", "relative", "--unit", "ns")
+assert not duplicate_output.exists()
+run(2, "merge", duplicate_output, baseline, candidate, "--align", "relative")
+
+# Use distinct run files. The controlled fixture values verify the computation.
+runs = [baseline, candidate, shifted]
+opts = ["--unit", "ns", "--tag", "read", "--min-samples", "100", "--json"]
+expected = [json.loads(run(0,"summary",path,"--tag","read","--json")) for path in runs]
+measurements = sorted(row["p99"] for row in expected)
+report = json.loads(run(1,"stability",*runs,*opts,"--max-p99-spread-pct","5"))
+assert report["outcome"] == "unstable" and report["eligible_runs"] == 3
+assert [r["summary"] for r in report["runs"]] == expected
+spread = report["eligible_run_statistics"]
+assert spread["median_p99"] == measurements[1]
+assert spread["spread_pct"] == (measurements[-1]-measurements[0])*100/measurements[1]
+passes = json.loads(run(0, "stability", *runs, *opts, "--max-p99-spread-pct", "10000"))
+assert passes["outcome"] == "pass"
+missing = json.loads(run(1,"stability",*runs[:2],*opts))
+assert missing["reason"] == "fewer_than_three_runs"
+short = json.loads(run(1,"stability",*runs,"--unit","ns","--tag","write","--min-samples","100","--json"))
+assert short["outcome"] == "insufficient_data" and short["eligible_run_statistics"] is None
+link = directory / "run-link.hlog"
+link.symlink_to(Path(baseline).resolve())
+run(2,"stability",baseline,candidate,link,*opts)
+
+class TrendRows(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.rows=[]
+    def handle_starttag(self,tag,attributes):
+        data=dict(attributes)
+        if tag=="tr" and "data-outcome" in data:
+            self.rows.append(data)
+
+html = directory / "multi-trend.html"
+md = directory / "report.md"
+result = json.loads(run(1,"report",baseline,candidate,"--window","1","--min-samples","100",
+                        "--max-p99-increase-pct","5","--html",html,"--markdown",md,"--json"))
+parser=TrendRows()
+parser.feed(html.read_text())
+for row,attrs in zip(result["rows"],parser.rows):
+    assert row["tag"] == json.loads(attrs["data-tag"])
+    for side in ("baseline","candidate"):
+        histogram=row[side]
+        values=json.loads(attrs["data-"+side])
+        expected_values=[None if histogram is None or histogram[key] is None else str(histogram[key])
+                         for key in ("p50","p95","p99","p999")]
+        assert values==expected_values
+document=md.read_text()
+assert "Gate blocked: true" in document and "window_regression" in document
+for row in result["rows"]:
+    assert row["outcome"] in document and row["reason"] in document
+    assert str(row["baseline"]["p99"]) in document and str(row["candidate"]["p99"]) in document
+run(2,"report",baseline,candidate,"--window","1","--markdown",md)
+assert md.read_text()==document
+run(2,"report",baseline,candidate,"--window","1","--markdown",duplicate_output,"--html",duplicate_output)
+assert not duplicate_output.exists()
+escaped=directory / "evil&name.hlog"
+escaped.write_text(Path(baseline).read_text().replace("Tag=read,", "Tag=read|<&>,"))
+escaped_md=directory / "escaped.md"
+run(0,"report",escaped,escaped,"--window","1","--markdown",escaped_md)
+assert "read&#124;&#60;&#38;&#62;" in escaped_md.read_text()
+assert "evil&#38;name.hlog" in escaped_md.read_text()
+print("Shard alignment, run stability, percentile trend data and Markdown export verified.")
+MULTI_PY
 
 echo "HdrHistogram Java interoperability and CLI gate contract passed."

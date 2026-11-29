@@ -1,5 +1,5 @@
 ///|
-struct ReportHtmlRow {
+struct ReportRow {
   tag : String?
   start : Double
   end : Double
@@ -25,11 +25,15 @@ fn html_escape(text : String) -> String {
 }
 
 ///|
-fn check_html_path(options : Options) -> Unit raise @hloglib.HlogError {
-  if options.html_path is Some(path) {
-    if @fs.path_exists(path) {
-      raise @hloglib.Invalid("HTML output already exists; choose a new path")
-    }
+fn check_report_paths(options : Options) -> Unit raise @hloglib.HlogError {
+  if options.html_path is Some(path) && @fs.path_exists(path) {
+    raise @hloglib.Invalid("HTML output already exists; choose a new path")
+  }
+  if options.markdown_path is Some(path) && @fs.path_exists(path) {
+    raise @hloglib.Invalid("Markdown output already exists; choose a new path")
+  }
+  if options.html_path is Some(path) && options.markdown_path == Some(path) {
+    raise @hloglib.Invalid("HTML and Markdown outputs must be different paths")
   }
 }
 
@@ -72,8 +76,35 @@ fn p99_bar(value : Int64?, scale : Double, kind : String) -> String {
 }
 
 ///|
-fn render_html_row(row : ReportHtmlRow, output : StringBuilder) -> Unit {
+// JSON strings preserve exact Int64 values for chart labels and data tables.
+fn trend_values(histogram : @hloglib.Histogram?) -> String {
+  let values : Array[String] = []
+  for bp in [5000, 9500, 9900, 9990] {
+    let value = match histogram {
+      Some(h) => h.percentile(bp)
+      None => None
+    }
+    values.push(
+      match value {
+        Some(n) => Json::string(n.to_string()).stringify()
+        None => "null"
+      },
+    )
+  }
+  "[\{values.join(",")}]"
+}
+
+///|
+fn render_html_row(row : ReportRow, output : StringBuilder) -> Unit {
   let outcome = row.decision.outcome.label()
+  let tag_key = html_escape(
+    match row.tag {
+      Some(value) => Json::string(value).stringify()
+      None => "null"
+    },
+  )
+  let before_values = html_escape(trend_values(row.baseline))
+  let after_values = html_escape(trend_values(row.candidate))
   let tag = match row.tag {
     Some(value) => html_escape(value)
     None => "(untagged)"
@@ -93,7 +124,7 @@ fn render_html_row(row : ReportHtmlRow, output : StringBuilder) -> Unit {
   let old_count = sample_text(row.baseline)
   let new_count = sample_text(row.candidate)
   output.write_string(
-    "<tr data-outcome=\"\{outcome}\"><td class=\"tag\">\{tag}</td><td class=\"mono\">[\{row.start}, \{row.end})</td><td><div class=\"value mono\">\{old_value}</div>\{old_bar}</td><td><div class=\"value mono\">\{new_value}</div>\{new_bar}</td><td class=\"mono\">\{change}</td><td class=\"mono\">\{old_count} / \{new_count}</td><td><span class=\"pill \{outcome}\">\{outcome_title(outcome)}</span><div class=\"reason mono\">\{html_escape(row.decision.reason)}</div></td></tr>",
+    "<tr data-outcome=\"\{outcome}\" data-tag=\"\{tag_key}\" data-start=\"\{row.start}\" data-end=\"\{row.end}\" data-baseline=\"\{before_values}\" data-candidate=\"\{after_values}\"><td class=\"tag\">\{tag}</td><td class=\"mono\">[\{row.start}, \{row.end})</td><td><div class=\"value mono\">\{old_value}</div>\{old_bar}</td><td><div class=\"value mono\">\{new_value}</div>\{new_bar}</td><td class=\"mono\">\{change}</td><td class=\"mono\">\{old_count} / \{new_count}</td><td><span class=\"pill \{outcome}\">\{outcome_title(outcome)}</span><div class=\"reason mono\">\{html_escape(row.decision.reason)}</div></td></tr>",
   )
 }
 
@@ -105,7 +136,7 @@ fn render_report_html(
   outcome : String,
   reason : String,
   failed : Bool,
-  rows : Array[ReportHtmlRow],
+  rows : Array[ReportRow],
   stats : (ReadStats, ReadStats)?,
 ) -> String {
   let output = StringBuilder()
@@ -169,6 +200,7 @@ fn render_report_html(
       "<div class=\"validation\"><strong>\{validation_mode}</strong> <span>Baseline: \{old_stats.checked} checked · \{old_stats.skipped} skipped</span><span>Candidate: \{new_stats.checked} checked · \{new_stats.skipped} skipped</span></div>",
     )
   }
+  output.write_string(trend_panel)
   output.write_string(
     "<section class=\"analysis\"><div class=\"section-head\"><div><h2>Window comparison</h2><p>Relative start time in seconds. Bars compare P99 within each row.</p></div><div class=\"filters\"><label for=\"tag-filter\">Tag</label><input id=\"tag-filter\" type=\"search\" placeholder=\"Find tag\"><label for=\"outcome-filter\">Outcome</label><select id=\"outcome-filter\"><option value=\"all\">All windows</option><option value=\"regression\">Regressions</option><option value=\"insufficient_data\">Insufficient data</option><option value=\"pass\">Passed</option><option value=\"not_evaluated\">Not evaluated</option></select></div></div><div id=\"filter-count\" aria-live=\"polite\">\{rows.length()} windows</div><div class=\"table-wrap\"><table><thead><tr><th>Tag</th><th>Window (s)</th><th>Baseline P99</th><th>Candidate P99</th><th>P99 change</th><th>Samples (B / C)</th><th>Outcome</th></tr></thead><tbody id=\"window-rows\">",
   )
@@ -185,18 +217,19 @@ fn render_report_html(
     "</section><footer>Generated locally by MoonHlog · Histogram bucket counts are merged before percentile calculation.</footer></main>",
   )
   output.write_string(html_footer)
+  output.write_string(trend_script)
   output.to_string()
 }
 
 ///|
-async fn write_html_report(
+async fn write_reports(
   options : Options,
   baseline : String,
   candidate : String,
   outcome : String,
   reason : String,
   failed : Bool,
-  rows : Array[ReportHtmlRow],
+  rows : Array[ReportRow],
   stats : (ReadStats, ReadStats)?,
 ) -> Unit raise @hloglib.HlogError {
   if options.html_path is Some(path) {
@@ -205,6 +238,14 @@ async fn write_html_report(
     )
     @asyncfs.write_file(path[:], document, create_mode=CreateNew) catch {
       _ => raise @hloglib.Invalid("cannot write HTML report")
+    }
+  }
+  if options.markdown_path is Some(path) {
+    let document = render_report_markdown(
+      options, baseline, candidate, outcome, reason, failed, rows, stats,
+    )
+    @asyncfs.write_file(path[:], document, create_mode=CreateNew) catch {
+      _ => raise @hloglib.Invalid("cannot write Markdown report")
     }
   }
 }

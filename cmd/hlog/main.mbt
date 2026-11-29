@@ -6,7 +6,11 @@ let usage : String =
   #|               [--max-p99-increase-pct PCT] [--min-samples COUNT] [--json]
   #|  hlog report BASELINE CANDIDATE --window SECONDS [--tag TAG] [--from SECONDS]
   #|               [--until SECONDS] [--max-p99-increase-pct PCT] [--min-samples COUNT] [--json]
-  #|               [--html NEW_REPORT.html]
+  #|               [--html NEW_REPORT.html] [--markdown NEW_REPORT.md]
+  #|  hlog merge OUTPUT INPUT1 INPUT2 [INPUT...] --align absolute|relative --unit UNIT
+  #|  hlog stability LOG1 LOG2 LOG3 [LOG...] --unit UNIT [--tag TAG]
+  #|                 [--from SECONDS] [--until SECONDS] [--min-samples COUNT]
+  #|                 [--max-p99-spread-pct PCT] [--json]
   #|  hlog rewrite INPUT OUTPUT
   #|
   #|Window bounds use interval start time relative to each log's StartTime.
@@ -27,6 +31,10 @@ struct Options {
   mut baseline_unit : String?
   mut candidate_unit : String?
   mut html_path : String?
+  mut markdown_path : String?
+  mut unit : String?
+  mut align : @hloglib.TimeAlignment?
+  mut max_spread : Double?
 }
 
 ///|
@@ -60,14 +68,18 @@ fn read_options(
     baseline_unit: None,
     candidate_unit: None,
     html_path: None,
+    markdown_path: None,
+    unit: None,
+    align: None,
+    max_spread: None,
   }
   for i = 0; i < args.length(); {
     let flag = args[i]
-    if flag == "--json" {
+    if flag == "--json" && command != "merge" {
       options.json = true
       continue i + 1
     }
-    if flag == "--selected-only" {
+    if flag == "--selected-only" && command != "merge" {
       options.selected_only = true
       continue i + 1
     }
@@ -76,17 +88,19 @@ fn read_options(
     }
     let value = args[i + 1]
     match flag {
-      "--tag" => options.tag = Some(value)
-      "--from" => options.from = Some(read_number(flag, value))
-      "--until" => options.until = Some(read_number(flag, value))
-      "--max-p99-increase-pct" if command != "summary" => {
+      "--tag" if command != "merge" => options.tag = Some(value)
+      "--from" if command != "merge" =>
+        options.from = Some(read_number(flag, value))
+      "--until" if command != "merge" =>
+        options.until = Some(read_number(flag, value))
+      "--max-p99-increase-pct" if command == "compare" || command == "report" => {
         let percent = read_number(flag, value)
         if percent < 0.0 {
           raise @hloglib.Invalid("max P99 increase must be nonnegative")
         }
         options.max_increase = Some(percent)
       }
-      "--min-samples" if command != "summary" => {
+      "--min-samples" if command != "summary" && command != "merge" => {
         let count = @string.parse_int64(value[:], base=10) catch {
           _ =>
             raise @hloglib.Invalid("--min-samples requires a positive integer")
@@ -96,11 +110,29 @@ fn read_options(
         }
         options.min_samples = Some(count)
       }
-      "--baseline-unit" if command != "summary" =>
+      "--baseline-unit" if command == "compare" || command == "report" =>
         options.baseline_unit = Some(read_unit(value))
-      "--candidate-unit" if command != "summary" =>
+      "--candidate-unit" if command == "compare" || command == "report" =>
         options.candidate_unit = Some(read_unit(value))
       "--html" if command == "report" => options.html_path = Some(value)
+      "--markdown" if command == "report" => options.markdown_path = Some(value)
+      "--unit" if command == "merge" || command == "stability" =>
+        options.unit = Some(read_unit(value))
+      "--align" if command == "merge" =>
+        options.align = Some(
+          match value {
+            "absolute" => @hloglib.Absolute
+            "relative" => @hloglib.Relative
+            _ => raise @hloglib.Invalid("--align requires absolute or relative")
+          },
+        )
+      "--max-p99-spread-pct" if command == "stability" => {
+        let spread = read_number(flag, value)
+        if spread < 0.0 {
+          raise @hloglib.Invalid("max P99 spread must be nonnegative")
+        }
+        options.max_spread = Some(spread)
+      }
       "--window" if command == "report" => {
         let seconds = read_number(flag, value)
         if seconds <= 0.0 {
@@ -274,6 +306,14 @@ async fn run(args : ArrayView[String]) -> Int raise @hloglib.HlogError {
     }
     ["compare", a, b, .. rest] => compare(a, b, read_options(rest, "compare"))
     ["report", a, b, .. rest] => report(a, b, read_options(rest, "report"))
+    ["merge", output, .. rest] => {
+      let split = file_args_end(rest)
+      merge_files(output, rest[:split], read_options(rest[split:], "merge"))
+    }
+    ["stability", .. rest] => {
+      let split = file_args_end(rest)
+      stability(rest[:split], read_options(rest[split:], "stability"))
+    }
     ["rewrite", input, output] => {
       let rewritten = load(input).encode()
       @fs.write_string_to_file(output, rewritten) catch {

@@ -299,3 +299,61 @@ test "strict incremental parser validates unselected payloads" {
     _ => fail("strict parser skipped a malformed payload")
   }
 }
+
+///|
+test "merging independently captured shards preserves time coordinates and counts" {
+  let layout = make_layout(1L, 1000L, 3)
+  let histogram : Histogram = {
+    layout,
+    buckets: [{ index: 10, count: 20L, }],
+    total: 20L,
+  }
+  let payload = histogram.encode()
+  let first = parse_log(
+    "#[StartTime: 1700000000.000 (seconds since epoch)]\n#[BaseTime: 1699999990.000 (seconds since epoch)]\nTag=read,10.300,1,10,\{payload}\n"[:],
+  )
+  let second = parse_log(
+    "#[StartTime: 1700000001.000 (seconds since epoch)]\n#[BaseTime: 1700000001.000 (seconds since epoch)]\nTag=read,0.300,1,10,\{payload}\n"[:],
+  )
+  let absolute = merge_logs([second, first], Absolute)
+  let roundtrip = parse_log(absolute.encode()[:])
+  assert_eq(roundtrip.start_time, 1700000000.0)
+  let intervals = roundtrip.intervals()
+  assert_eq(intervals[0].relative_start, 0.3)
+  assert_eq(intervals[1].relative_start, 1.3)
+  assert_eq(intervals[1].absolute_start, second.intervals()[0].absolute_start)
+  let relative = merge_logs([first, second], Relative)
+  let groups = relative.windows(Default::default(), 1.0)
+  assert_eq(groups.length(), 1)
+  assert_eq(groups[0].histogram.count(), 40L)
+  assert_eq(groups[0].histogram.percentile(9900), Some(10L))
+}
+
+///|
+test "P99 spread equally weights independent runs" {
+  let values = [150L, 100L, 120L, 110L]
+  let spread = p99_spread(values)
+  assert_eq(spread.minimum, 100L)
+  assert_eq(spread.maximum, 150L)
+  assert_eq(spread.median, 115.0)
+  assert_eq(spread.spread_pct, Some(50.0 * 100.0 / 115.0))
+  assert_eq(values, [150L, 100L, 120L, 110L])
+  assert_eq(p99_spread([0L, 0L, 0L]).spread_pct, Some(0.0))
+  assert_eq(p99_spread([0L, 0L, 5L]).spread_pct, None)
+  assert_eq(
+    p99_spread([9223372036854775807L, 9223372036854775807L]).spread_pct,
+    Some(0.0),
+  )
+}
+
+///|
+test "empty and negative P99 measurements are rejected" {
+  for values in [[], [-1L, 1L]] {
+    try p99_spread(values) catch {
+      Invalid(_) => ()
+      _ => fail("unexpected error variant")
+    } noraise {
+      _ => fail("invalid P99 input accepted")
+    }
+  }
+}
