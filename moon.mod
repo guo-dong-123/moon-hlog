@@ -1,6 +1,6 @@
 name = "guo-dong-123/moon-hlog"
 
-version = "0.3.0"
+version = "0.4.0"
 
 repository = "https://github.com/guo-dong-123/moon-hlog"
 

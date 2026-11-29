@@ -6,7 +6,7 @@ The sample logs each have 1,100 `read` measurements. P50 stays at 10,007 ns whil
 
 ## Install the CLI
 
-Download the archive for Linux x86-64 or macOS Apple Silicon from [Release v0.3.0](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.3.0). Extract it and run `./hlog --help`. The release includes sample logs and checksums. On a machine with the supported MoonBit toolchain, install the published CLI with `moon install guo-dong-123/moon-hlog/cmd/hlog@0.3.0`, or build it from a checkout with `moon install ./cmd/hlog`.
+Download the archive for Linux x86-64 or macOS Apple Silicon from [Release v0.4.0](https://github.com/guo-dong-123/moon-hlog/releases/tag/v0.4.0). Extract it and run `./hlog --help`. The release includes sample logs and checksums. On a machine with the supported MoonBit toolchain, install the published CLI with `moon install guo-dong-123/moon-hlog/cmd/hlog@0.4.0`, or build it from a checkout with `moon install ./cmd/hlog`.
 
 ## Run the example
 
@@ -32,6 +32,18 @@ The comparison and window report return 1 for this deliberately regressed fixtur
 - Time windows select interval starts relative to each log's `StartTime`, with an inclusive `--from` and exclusive `--until`. Selected intervals contribute all their samples.
 - Histogram values stay in the producer's units. Compare runs written with the same unit and a comparable workload. Relative P99 increase is undefined when the baseline P99 is zero. With a threshold set, any positive candidate P99 in that case returns 1.
 
+## Interactive offline report
+
+Use `--html PATH` on the existing window report command to export a standalone HTML file:
+
+```sh
+"$hlog" report tests/fixtures/baseline.hlog tests/fixtures/candidate.hlog \
+  --window 1 --min-samples 100 --max-p99-increase-pct 5 \
+  --baseline-unit ns --candidate-unit ns --html /tmp/moonhlog-report.html --json
+```
+
+Open the HTML in a browser to inspect baseline and candidate P99 bars, filter by tag and outcome, and review sample counts, validation scope and gate reasons. The example exits 1 and still writes both the HTML and JSON. Choose a new output path to avoid overwriting a prior report. The HTML works offline with no external assets. Download the generated report samples from the release or reproduce them from [the evidence guide](docs/evidence/README.md).
+
 ## Sample-count gating
 
 Pass `--min-samples COUNT` to `compare` or `report`. The count is a positive integer and applies to both sides. `compare` checks the selected aggregate, and `report` checks each selected tag and time window.
@@ -47,7 +59,7 @@ The example returns 1. The report row has `outcome: "insufficient_data"`, `reaso
 - `pass` means all configured conditions were met. With no gate configured, a comparable result is `not_evaluated`. A reported P99 threshold breach is `regression`.
 - With `--min-samples` enabled, missing samples and empty selections block the gate with exit 1. Invalid arguments or malformed inputs still return 2. The minimum is a policy setting for sample coverage.
 
-See [external log and GitHub Actions integration](docs/INTEGRATION.md) for a recorded jHiccup log, the real capture command, and a CI example that retains the full JSON report.
+See [external log and GitHub Actions integration](docs/INTEGRATION.md) for a recorded jHiccup log, the real capture command, and a CI example that retains the HTML and JSON reports.
 
 ## Unit declarations and streaming reads
 
@@ -65,11 +77,11 @@ The library exposes `LogParser` for incremental input and `WindowAccumulator` fo
 
 ## Use the library
 
-The root package is [`guo-dong-123/moon-hlog`](https://mooncakes.io/docs/guo-dong-123/moon-hlog@0.3.0). In an existing MoonBit module, run `moon add guo-dong-123/moon-hlog@0.3.0` and import it in `moon.pkg` with the alias `@hlog`. The repository includes an independent [consumer module](examples/consumer). Run it against this checkout with a temporary workspace:
+The root package is [`guo-dong-123/moon-hlog`](https://mooncakes.io/docs/guo-dong-123/moon-hlog@0.4.0). In an existing MoonBit module, run `moon add guo-dong-123/moon-hlog@0.4.0` and import it in `moon.pkg` with the alias `@hlog`. The repository includes an independent [consumer module](examples/consumer). Run it against this checkout with a temporary workspace:
 
 ```sh
 moon package
-scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.3.0.zip
+scripts/verify-consumer.sh _build/publish/guo-dong-123-moon-hlog-0.4.0.zip
 ```
 
 The verifier imports the public API from the unpacked archive on all four targets, then installs and runs the native CLI. The library exposes `Log::windows` for one log and `Log::compare_windows` for paired results.

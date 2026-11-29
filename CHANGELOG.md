@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (2026-11-29)
+
+- Export offline interactive HTML window reports with paired P99 bars, sample counts, gate decisions, and filters.
+- Verify HTML against JSON outcomes and retain both artifacts in CI.
+- Include reproducible regression and real jHiccup report examples for reviewers.
+
 ## 0.3.0 (2026-11-27)
 
 - Add optional sample-count gates to `compare` and `report`, with machine-readable causes for regressions and insufficient evidence.

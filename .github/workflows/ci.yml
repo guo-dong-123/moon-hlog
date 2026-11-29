@@ -30,6 +30,15 @@ jobs:
         run: |
           moon build --target native --release --deny-warn
           scripts/verify-interop.sh _build/native/release/build/cmd/hlog/hlog.exe
+      - name: Export reviewer report evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/moonhlog-evidence"
+          scripts/generate-report-evidence.sh _build/native/release/build/cmd/hlog/hlog.exe "$RUNNER_TEMP/moonhlog-evidence"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: moonhlog-report-evidence
+          path: ${{ runner.temp }}/moonhlog-evidence/
+          if-no-files-found: error
       - name: Verify the packaged library and installed CLI
         run: |
           moon package

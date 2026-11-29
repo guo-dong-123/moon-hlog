@@ -47,11 +47,14 @@ jobs:
           python3 examples/github-actions/run-gate.py \
             ./_build/native/release/build/cmd/hlog/hlog.exe "$RUNNER_TEMP/moonhlog-report.json" \
             "$baseline" "$candidate" --window 1 --tag "$tag" \
-            --min-samples 100 --max-p99-increase-pct 5 --baseline-unit ns --candidate-unit ns
-      - name: Upload the full JSON report
+            --min-samples 100 --max-p99-increase-pct 5 --baseline-unit ns --candidate-unit ns \
+            --html "$RUNNER_TEMP/moonhlog-report.html"
+      - name: Upload HTML and JSON reports
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: moonhlog-report
-          path: ${{ runner.temp }}/moonhlog-report.json
+          path: |
+            ${{ runner.temp }}/moonhlog-report.json
+            ${{ runner.temp }}/moonhlog-report.html
           if-no-files-found: ignore
