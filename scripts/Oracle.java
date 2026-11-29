@@ -2,6 +2,7 @@ import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.security.MessageDigest;
 import java.util.TimeZone;
 
 import org.HdrHistogram.EncodableHistogram;
@@ -121,6 +122,74 @@ public final class Oracle {
         }
     }
 
+    /** Record actual SHA-256 operation latency on the executing worker. */
+    private static void captureWorker(Path path, String worker) throws Exception {
+        byte[] input = new byte[16 * 1024];
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        for (int i = 0; i < 5000; i++) {
+            input[0] = (byte) i;
+            digest.digest(input);
+        }
+        long epoch = System.currentTimeMillis();
+        long origin = System.nanoTime();
+        long operations = 0;
+        int checksum = 0;
+        HistogramLogWriter writer = new HistogramLogWriter(path.toFile());
+        try {
+            writer.outputLogFormatVersion();
+            writer.outputComment("Measured SHA-256 16 KiB latency in ns; worker " + worker);
+            writer.outputStartTime(epoch);
+            writer.outputBaseTime(epoch);
+            writer.outputLegend();
+            for (int phase = 0; phase < 3; phase++) {
+                Histogram histogram = newHistogram();
+                histogram.setTag("sha256");
+                long deadline = origin + (phase + 1L) * 1_000_000_000L;
+                while (System.nanoTime() < deadline) {
+                    input[0] = (byte) operations;
+                    long start = System.nanoTime();
+                    byte[] result = digest.digest(input);
+                    long elapsed = System.nanoTime() - start;
+                    histogram.recordValue(elapsed);
+                    checksum ^= result[0];
+                    operations++;
+                }
+                if (histogram.getTotalCount() == 0) {
+                    throw new IllegalStateException("Worker recorded no operations in phase " + phase);
+                }
+                writer.outputIntervalHistogram(phase, phase + 1, histogram);
+            }
+        } finally {
+            writer.close();
+        }
+        System.out.printf("Worker %s measured %d operations; checksum %d%n", worker, operations, checksum);
+    }
+
+    private static void summaryMany(String[] files) throws Exception {
+        Histogram aggregate = null;
+        for (String file : files) {
+            try (HistogramLogReader reader = new HistogramLogReader(new File(file))) {
+                EncodableHistogram interval;
+                while ((interval = reader.nextIntervalHistogram()) != null) {
+                    Histogram histogram = asIntegerHistogram(interval);
+                    if (aggregate == null) {
+                        aggregate = histogram.copy();
+                    } else {
+                        aggregate.add(histogram);
+                    }
+                }
+            }
+        }
+        if (aggregate == null) {
+            throw new IllegalArgumentException("No samples in inputs");
+        }
+        System.out.printf(
+                "{\"samples\":%d,\"p50\":%d,\"p95\":%d,\"p99\":%d,\"p999\":%d}%n",
+                aggregate.getTotalCount(), aggregate.getValueAtPercentile(50),
+                aggregate.getValueAtPercentile(95), aggregate.getValueAtPercentile(99),
+                aggregate.getValueAtPercentile(99.9));
+    }
+
     public static void main(String[] args) throws Exception {
         switch (args[0]) {
             case "generate":
@@ -134,6 +203,12 @@ public final class Oracle {
                 summary(new File(args[1]), args.length > 2 ? args[2] : null,
                         args.length > 3 ? Double.parseDouble(args[3]) : Double.NEGATIVE_INFINITY,
                         args.length > 4 ? Double.parseDouble(args[4]) : Double.POSITIVE_INFINITY);
+                break;
+            case "capture-worker":
+                captureWorker(Path.of(args[1]), args[2]);
+                break;
+            case "summary-many":
+                summaryMany(java.util.Arrays.copyOfRange(args, 1, args.length));
                 break;
             case "intervals":
                 intervals(new File(args[1]));

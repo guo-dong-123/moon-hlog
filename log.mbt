@@ -27,6 +27,9 @@ pub(all) struct Selection {
 } derive(Default)
 
 ///|
+pub extend Selection with Default::{default}
+
+///|
 /// Returns a shallow copy of the immutable interval records in this log.
 pub fn Log::intervals(self : Log) -> Array[Interval] {
   self.entries.copy()

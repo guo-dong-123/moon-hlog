@@ -6,6 +6,9 @@ pub(all) enum TimeAlignment {
 } derive(Eq)
 
 ///|
+pub extend TimeAlignment with Eq::{not_equal, equal}
+
+///|
 /// Combines intervals from independent shards with matching producer units.
 /// Absolute alignment preserves epoch coordinates. Relative alignment assumes
 /// all shards represent the same workload timeline and aligns their starts.

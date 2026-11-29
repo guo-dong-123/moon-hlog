@@ -1,0 +1,61 @@
+name: Distributed log validation
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        worker: [1, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Measure independent worker workload
+        run: |
+          mkdir -p "$RUNNER_TEMP/worker"
+          curl -fsSL --retry 3 --max-time 60 https://repo.maven.apache.org/maven2/org/hdrhistogram/HdrHistogram/2.2.2/HdrHistogram-2.2.2.jar -o "$RUNNER_TEMP/hdr.jar"
+          echo "22d1d4316c4ec13a68b559e98c8256d69071593731da96136640f864fa14fad8  $RUNNER_TEMP/hdr.jar" | sha256sum -c -
+          javac -cp "$RUNNER_TEMP/hdr.jar" -d "$RUNNER_TEMP" scripts/Oracle.java
+          java -cp "$RUNNER_TEMP/hdr.jar:$RUNNER_TEMP" Oracle capture-worker "$RUNNER_TEMP/worker/worker-${{ matrix.worker }}.hlog" "${{ matrix.worker }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: captured-worker-${{ matrix.worker }}
+          path: ${{ runner.temp }}/worker/
+          if-no-files-found: error
+  merge:
+    needs: capture
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: captured-worker-*
+          path: ${{ runner.temp }}/shards
+          merge-multiple: true
+      - name: Install pinned MoonBit toolchain
+        run: |
+          curl -fsSL --retry 3 --max-time 120 https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moonbit.sh"
+          bash "$RUNNER_TEMP/install-moonbit.sh" "$(cat .moonbit-version)"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Verify both time alignments against Java
+        run: |
+          python3 scripts/check_toolchain.py
+          moon update
+          moon build --target native --release --deny-warn
+          curl -fsSL --retry 3 --max-time 60 https://repo.maven.apache.org/maven2/org/hdrhistogram/HdrHistogram/2.2.2/HdrHistogram-2.2.2.jar -o "$RUNNER_TEMP/hdr.jar"
+          echo "22d1d4316c4ec13a68b559e98c8256d69071593731da96136640f864fa14fad8  $RUNNER_TEMP/hdr.jar" | sha256sum -c -
+          javac -cp "$RUNNER_TEMP/hdr.jar" -d "$RUNNER_TEMP" scripts/Oracle.java
+          mkdir -p "$RUNNER_TEMP/distributed"
+          cp "$RUNNER_TEMP"/shards/*.hlog "$RUNNER_TEMP/distributed/"
+          python3 scripts/verify-distributed.py _build/native/release/build/cmd/hlog/hlog.exe "$RUNNER_TEMP/hdr.jar:$RUNNER_TEMP" "$RUNNER_TEMP/distributed" "$RUNNER_TEMP/distributed"/worker-*.hlog
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: distributed-evidence
+          path: ${{ runner.temp }}/distributed/
+          if-no-files-found: error

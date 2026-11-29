@@ -7,6 +7,9 @@ pub(all) suberror HlogError {
 } derive(Debug)
 
 ///|
+pub extend HlogError with @debug.Debug::{to_repr}
+
+///|
 priv struct Layout {
   lowest : Int64
   highest : Int64

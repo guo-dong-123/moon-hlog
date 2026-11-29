@@ -10,22 +10,31 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    env:
-      MOONBIT_INSTALL_VERSION: '0.10.11+6ff76a5f9'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Install pinned MoonBit toolchain
         run: |
           curl -fsSL --retry 3 --max-time 120 https://cli.moonbitlang.com/install/unix.sh -o "$RUNNER_TEMP/install-moonbit.sh"
-          bash "$RUNNER_TEMP/install-moonbit.sh" "$MOONBIT_INSTALL_VERSION"
+          bash "$RUNNER_TEMP/install-moonbit.sh" "$(cat .moonbit-version)"
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - name: Check package and test all supported backends
         run: |
           moon version --all
+          python3 scripts/check_toolchain.py
+          python3 -m unittest discover -s scripts -p 'test_*.py'
           moon update
           moon check --target all --deny-warn
           moon test --target all --deny-warn
           moon fmt --check
+      - name: Record native coverage
+        run: |
+          moon test --target native --enable-coverage --deny-warn
+          moon coverage report -f summary | tee "$RUNNER_TEMP/moonhlog-coverage.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: moonhlog-coverage
+          path: ${{ runner.temp }}/moonhlog-coverage.txt
+          if-no-files-found: error
       - name: Build CLI and verify Java interoperability
         run: |
           moon build --target native --release --deny-warn

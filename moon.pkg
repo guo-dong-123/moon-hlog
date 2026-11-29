@@ -4,4 +4,5 @@ import {
   "moonbitlang/core/buffer",
   "moonbitlang/core/encoding/base64",
   "moonbitlang/core/string",
+  "moonbitlang/core/debug",
 }
